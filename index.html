@@ -1,255 +1,430 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>OPay | Complete</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --opay-primary: #00d3a2;
-            --opay-bg: #f5f6f7;
-            --text-dark: #1c1f23;
-            --text-gray: #7d848d;
-            --white: #ffffff;
-            --border: #f1f1f1;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Pro Bank | Online Banking</title>
+  
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
 
-        * { box-sizing: border-box; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
-        body { margin: 0; background: var(--opay-bg); color: var(--text-dark); }
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --primary: #ff7d1a;
+      --primary-soft: #fff1e6;
+      --secondary: #2ecc71; 
+      --card-dark: #121212;
+      --text-main: #2d3436;
+      --text-muted: #636e72;
+      --white: #ffffff;
+      --border: #edf2f7;
+      --bg-light: #f8fafc;
+      --accent-blue: #3498db;
+    }
 
-        .app-shell { width: 100%; max-width: 450px; min-height: 100vh; margin: 0 auto; background: var(--opay-bg); position: relative; padding-bottom: 80px; }
-        .page { display: none; padding-bottom: 20px; animation: fadeIn 0.2s ease; }
-        .page.active { display: block; }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    
+    body {
+      margin: 0; font-family: 'Inter', sans-serif;
+      background: #eef2f5; display: flex; justify-content: center;
+      min-height: 100vh; color: var(--text-main);
+    }
 
-        /* HEADER */
-        .header-nav { background: var(--white); padding: 15px 20px; display: flex; align-items: center; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
-        .header-nav b { flex: 1; text-align: center; font-size: 1.1rem; margin-right: 30px; }
-        .back-icon { font-size: 1.8rem; cursor: pointer; color: var(--text-dark); }
+    .app-shell { width: 100%; max-width: 480px; background: var(--white); min-height: 100vh; position: relative; overflow-x: hidden; box-shadow: 0 0 50px rgba(0,0,0,0.05); }
+    
+    .section { display: none; padding: 20px 25px; animation: fadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+    .section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-        /* AUTH */
-        .auth-box { background: var(--white); min-height: 100vh; padding: 40px 20px; }
-        input, select { width: 100%; padding: 16px; margin-bottom: 15px; border: 1px solid #e8e8e8; border-radius: 12px; font-size: 1rem; background: #fafafa; }
-        .btn-opay { width: 100%; padding: 16px; background: var(--opay-primary); border: none; border-radius: 30px; color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; }
+    .user-id { font-size: 0.75rem; font-weight: 700; color: var(--primary); background: var(--primary-soft); padding: 8px 16px; border-radius: 20px; border: 1px solid #ffe3cd; }
+    
+    input, select, textarea { width: 100%; padding: 16px; margin-bottom: 15px; border: 1.5px solid var(--border); border-radius: 14px; font-size: 0.95rem; background: #fafafa; transition: 0.3s; }
+    input:focus { border-color: var(--primary); outline: none; background: #fff; box-shadow: 0 0 0 4px var(--primary-soft); }
+    
+    button { width: 100%; padding: 18px; border: none; border-radius: 14px; font-size: 1rem; font-weight: 700; cursor: pointer; background: var(--primary); color: var(--white); transition: 0.3s; box-shadow: 0 4px 15px rgba(255, 125, 26, 0.25); }
+    button:active { transform: scale(0.97); }
 
-        /* CARDS */
-        .card { background: var(--white); margin: 15px; border-radius: 15px; padding: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
-        .balance-card { background: var(--opay-primary); color: #fff; margin: 15px; border-radius: 15px; padding: 20px; }
-        
-        /* GRID */
-        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; text-align: center; }
-        .grid-item { font-size: 0.75rem; cursor: pointer; padding: 10px 0; }
-        .grid-icon { font-size: 1.5rem; display: block; margin-bottom: 5px; }
+    .wallet-card { background: var(--card-dark); color: var(--white); padding: 25px; border-radius: 24px; margin-bottom: 25px; position: relative; overflow: hidden; }
+    .wallet-card::after { content: ''; position: absolute; top: -50%; right: -20%; width: 150px; height: 150px; background: rgba(255,255,255,0.03); border-radius: 50%; }
 
-        /* TRANSACTION LIST */
-        .tx-item { display: flex; justify-content: space-between; padding: 15px 0; border-bottom: 1px solid #f9f9f9; }
-        .tx-item:last-child { border-bottom: none; }
-        .tx-amt.plus { color: var(--opay-primary); font-weight: 700; }
-        .tx-amt.minus { color: #ff4d4d; font-weight: 700; }
+    .balance-label { font-size: 0.85rem; opacity: 0.7; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+    .balance { font-size: 2.4rem; font-weight: 800; margin-bottom: 20px; letter-spacing: -1px; }
 
-        /* NAV */
-        .bottom-nav { position: fixed; bottom: 0; width: 100%; max-width: 450px; background: var(--white); height: 65px; border-top: 1px solid #eee; display: flex; justify-content: space-around; align-items: center; }
-        .nav-item { text-align: center; color: #b0b5bb; font-size: 0.7rem; cursor: pointer; }
-        .nav-item.active { color: var(--opay-primary); font-weight: 700; }
-    </style>
+    /* Modern Payment UI Components */
+    .payment-header { text-align: center; margin-bottom: 30px; }
+    .payment-card { background: #fff; border: 2px solid var(--border); border-radius: 24px; padding: 0; overflow: hidden; margin-top: 10px; }
+    .payment-card-top { background: #fdfdfd; padding: 20px; border-bottom: 2px dashed var(--border); text-align: center; }
+    .payment-card-body { padding: 25px; }
+    
+    .amount-badge { background: #fff8f0; color: var(--primary); display: inline-block; padding: 8px 18px; border-radius: 12px; font-weight: 800; font-size: 1.4rem; border: 1px solid #ffedd5; }
+    
+    .account-row { background: #f8fafc; padding: 15px; border-radius: 16px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 4px; border: 1px solid #edf2f7; position: relative; }
+    .account-row label { font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.5px; }
+    .account-row span { font-size: 1.1rem; font-weight: 700; color: var(--text-main); }
+    
+    .copy-icon-btn { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); background: var(--primary); color: white; width: 35px; height: 35px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; cursor: pointer; }
+
+    .step-indicator { display: flex; gap: 10px; margin-bottom: 30px; }
+    .step { flex: 1; height: 4px; background: var(--border); border-radius: 2px; }
+    .step.active { background: var(--primary); }
+
+    .tx-container { background: #fff; border: 1px solid var(--border); border-radius: 18px; overflow: hidden; margin-bottom: 20px; }
+    .transaction-item { display: flex; justify-content: space-between; align-items: center; padding: 18px; border-bottom: 1px solid var(--border); }
+    .transaction-item:last-child { border-bottom: none; }
+    .tx-icon { width: 42px; height: 42px; border-radius: 14px; background: #ecfdf5; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; margin-right: 12px; }
+    .tx-amt { text-align: right; font-weight: 800; color: var(--secondary); }
+
+    #processingOverlay { position: fixed; inset: 0; background: rgba(255,255,255,0.95); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 3000; backdrop-filter: blur(5px); }
+    #receiptOverlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 4000; padding: 20px; backdrop-filter: blur(8px); }
+    .receipt-box { background: white; width: 100%; max-width: 350px; padding: 30px; border-radius: 28px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+
+    .spinner { border: 4px solid #f3f3f3; border-top: 4px solid var(--primary); border-radius: 50%; width: 45px; height: 45px; animation: spin 1s linear infinite; margin-bottom: 15px; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  </style>
 </head>
 <body>
 
+<div id="processingOverlay">
+    <div class="spinner"></div>
+    <p style="font-weight:700; color:var(--text-main); letter-spacing: 0.5px;">SECURE PROCESSING</p>
+</div>
+
+<div id="receiptOverlay">
+    <div class="receipt-box">
+        <div style="width:60px; height:60px; background:#ecfdf5; color:var(--secondary); border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 15px; font-size:2rem;">✓</div>
+        <h2 style="margin:0; color:var(--text-main);">Transfer Success</h2>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-top:5px;">Transaction Receipt</p>
+        <hr style="border:0; border-top:1px dashed #eee; margin:20px 0;">
+        <div style="text-align:left; font-size:0.9rem; line-height:2.2;">
+            <div style="display:flex; justify-content:space-between;"><span>Amount</span><b id="rcptAmt" style="color:var(--secondary);"></b></div>
+            <div style="display:flex; justify-content:space-between;"><span>Date</span><span id="rcptDate" style="font-weight:600;"></span></div>
+            <div style="display:flex; justify-content:space-between;"><span>Ref No</span><span id="rcptRef" style="font-weight:600;"></span></div>
+        </div>
+        <button style="margin-top:25px; background:#f1f5f9; color:#475569; box-shadow:none;" onclick="closeReceipt()">Close Receipt</button>
+    </div>
+</div>
+
 <div class="app-shell">
-
-    <div id="page-login" class="page active">
-        <div class="auth-box">
-            <center><img src="https://i.ibb.co/LzNf9F8/opay-logo.png" width="120"></center><br><br>
-            <input type="email" id="l-email" placeholder="Email Address">
-            <input type="password" id="l-pass" placeholder="Password">
-            <button class="btn-opay" onclick="auth('login')">Login</button>
-            <p style="text-align:center" onclick="nav('page-signup')">New here? <b style="color:var(--opay-primary)">Create Account</b></p>
+  
+  <div class="section active" id="loginPage">
+    <div style="text-align:center; padding-top:60px;">
+        <div style="width:70px; height:70px; background:var(--primary); border-radius:20px; display:flex; align-items:center; justify-content:center; margin:0 auto 20px; box-shadow:0 10px 20px rgba(255,125,26,0.3);">
+            <span style="color:white; font-size:2rem; font-weight:800;">P</span>
+        </div>
+        <h1 style="color:var(--text-main); font-size:2rem; margin:0; font-weight:800;">Pro Bank</h1>
+        <p style="color:var(--text-muted); font-size:0.95rem; margin-top:8px; margin-bottom:40px;">Professional Digital Assets Management</p>
+        <div style="padding:10px;">
+            <div class="user-id" id="loginIdDisplay" style="margin-bottom:20px; display:inline-block;">ID: ...</div>
+            <input type="password" id="accessCode" placeholder="••••••••" style="text-align:center; letter-spacing:8px; font-size:1.2rem; font-weight:700;">
+            <button onclick="handleLogin()">Login</button>
+        </div>
+        <div style="margin-top:40px; display:flex; flex-direction:column; gap:18px;">
+            <span style="color:var(--primary); cursor:pointer; font-weight:700; font-size:0.95rem;" onclick="showSection('buyPage')">Create / Activate Account</span>
+            <span style="color:var(--text-muted); cursor:pointer; font-size:0.9rem; font-weight:500;" onclick="openSupport('loginPage')">Technical Support</span>
         </div>
     </div>
+  </div>
 
-    <div id="page-signup" class="page">
-        <div class="auth-box">
-            <h2 style="font-weight:800">Create Account</h2>
-            <input type="text" id="r-name" placeholder="Full Name">
-            <input type="text" id="r-nick" placeholder="Nickname">
-            <input type="tel" id="r-phone" placeholder="Phone Number">
-            <input type="email" id="r-email" placeholder="Email Address">
-            <input type="password" id="r-pass" placeholder="Password">
-            <button class="btn-opay" onclick="auth('signup')">Sign Up</button>
-            <p style="text-align:center" onclick="nav('page-login')">Back to <b style="color:var(--opay-primary)">Login</b></p>
+  <div class="section" id="dashPage">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:25px;">
+        <div>
+            <p style="margin:0; color:var(--text-muted); font-size:0.8rem; font-weight:600;">Welcome back,</p>
+            <h2 style="margin:0; font-size:1.3rem; font-weight:800;" id="userNameHeader">User</h2>
+        </div>
+        <div onclick="openSupport('dashPage')" style="cursor:pointer; background:var(--bg-light); padding:10px; border-radius:12px; border:1px solid var(--border);">🎧</div>
+    </div>
+    <div class="wallet-card">
+        <div class="balance-label">Total Balance <span onclick="toggleBalance()" style="cursor:pointer; font-size:1rem; margin-left:5px;">👁️</span></div>
+        <div class="balance">₦<span id="currentBalance">0.00</span></div>
+        <div style="display:flex; gap:12px;">
+          <button style="background:rgba(255,255,255,0.15); flex:1; box-shadow:none; border:1px solid rgba(255,255,255,0.2);" onclick="contactSupportForFunding()">Deposit</button>
+          <button style="background:var(--primary); flex:1;" onclick="showSection('transferPage')">Send</button>
         </div>
     </div>
+    
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+        <h3 style="margin:0; font-size:1.05rem; font-weight:700;">Transactions</h3>
+        <span style="color:var(--primary); font-size:0.85rem; font-weight:700; cursor:pointer;" onclick="showSection('historyPage')">See All</span>
+    </div>
+    
+    <div id="txListShort" class="tx-container"></div>
+  </div>
 
-    <div id="page-dash" class="page">
-        <div class="header-nav" style="justify-content:space-between; border:none">
-            <div style="display:flex; align-items:center; gap:10px" onclick="nav('page-profile')">
-                <div style="width:35px; height:35px; border-radius:50%; background:#ddd"></div>
-                <b id="d-name" style="text-align:left; margin:0">User</b>
+  <div class="section" id="historyPage">
+      <div onclick="showSection('dashPage')" style="cursor:pointer; margin-bottom:25px; font-weight:700; color:var(--text-muted); display:flex; align-items:center; gap:8px;">
+        <span style="font-size:1.2rem;">←</span> Activity History
+      </div>
+      <div id="txListFull" class="tx-container"></div>
+  </div>
+
+  <div class="section" id="transferPage">
+    <div onclick="showSection('dashPage')" style="cursor:pointer; margin-bottom:25px; font-weight:700; color:var(--text-muted);">← Cancel Transfer</div>
+    <h2 style="font-weight:800; font-size:1.6rem; margin-bottom:25px;">Send Money</h2>
+    <label style="font-size:0.8rem; font-weight:700; color:var(--text-muted); margin-bottom:8px; display:block;">SELECT DESTINATION</label>
+    <select id="trfBank">
+        <option value="">Choose Recipient Bank</option>
+        <option>Access Bank</option><option>GTBank</option><option>Zenith Bank</option><option>UBA</option><option>Opay</option><option>PalmPay</option><option>Kuda Bank</option><option>Moniepoint</option><option>First Bank</option><option>Fidelity Bank</option><option>Union Bank</option><option>Stanbic IBTC</option><option>Wema Bank</option><option>Sterling Bank</option><option>Keystone Bank</option><option>Polaris Bank</option><option>Ecobank</option><option>Heritage Bank</option><option>Unity Bank</option><option>Providus Bank</option><option>Titan Trust Bank</option><option>Globus Bank</option><option>Jaiz Bank</option><option>Taj Bank</option><option>Lotus Bank</option><option>Carbon</option><option>VFD MFB</option><option>FairMoney</option>
+    </select>
+    <input type="number" id="trfAcct" placeholder="Account Number (10 digits)">
+    <input type="number" id="trfAmt" placeholder="Amount (₦)">
+    <div style="background:var(--primary-soft); padding:15px; border-radius:12px; margin-bottom:20px; font-size:0.85rem; color:var(--primary); font-weight:600;">
+        ⚡ Instant settlements to all Nigerian banks.
+    </div>
+    <button onclick="processTransfer()">Confirm Transfer</button>
+  </div>
+
+  <div class="section" id="supportPage">
+      <div id="supportBackBtn" style="cursor:pointer; margin-bottom:25px; font-weight:700; color:var(--text-muted);">← Back</div>
+      <h2 style="font-weight:800;">Help Center</h2>
+      <p style="color:var(--text-muted); margin-bottom:25px;">Submit your request and our team will respond within 24 hours.</p>
+      <input type="text" id="suppName" placeholder="Full Name">
+      <input type="email" id="suppEmail" placeholder="Email Address">
+      <textarea id="suppMessage" rows="4" placeholder="Describe your issue..."></textarea>
+      <button onclick="sendToTelegram()">Send Ticket</button>
+  </div>
+
+  <div class="section" id="buyPage">
+    <div onclick="showSection('loginPage')" style="cursor:pointer; margin-bottom:25px; font-weight:700; color:var(--text-muted);">← Exit Registration</div>
+    
+    <div class="step-indicator">
+        <div class="step active"></div>
+        <div class="step" id="stepBar2"></div>
+    </div>
+
+    <div id="buyFormUI">
+        <h2 style="font-weight:800; margin-bottom:10px;">Create Profile</h2>
+        <p style="color:var(--text-muted); margin-bottom:30px; font-size:0.9rem;">Fill in your details to begin account activation.</p>
+        <input type="text" id="buyName" placeholder="Enter Full Name">
+        <input type="email" id="buyEmail" placeholder="Enter Email Address">
+        <button onclick="openPaymentUI()">Continue to Payment</button>
+    </div>
+
+    <div id="buyPayUI" style="display:none;">
+        <div class="payment-header">
+            <h2 style="font-weight:800; margin:0;">Complete Payment</h2>
+            <p style="color:var(--text-muted); font-size:0.85rem; margin-top:5px;">Transfer exactly the amount below</p>
+        </div>
+
+        <div class="payment-card">
+            <div class="payment-card-top">
+                <div class="amount-badge">₦6,620.00</div>
             </div>
-            <span>🔔</span>
-        </div>
-        <div class="balance-card">
-            <div style="display:flex; justify-content:space-between; font-size:0.8rem">
-                <span>Available Balance <span onclick="toggleEye()" style="cursor:pointer" id="eye">👁️</span></span>
-                <span onclick="nav('page-history')">History ›</span>
+            <div class="payment-card-body">
+                <div class="account-row">
+                    <label>Bank Name</label>
+                    <span>Wema Bank</span>
+                </div>
+                <div class="account-row">
+                    <label>Account Name</label>
+                    <span>MFY Voucher net</span>
+                </div>
+                <div class="account-row">
+                    <label>Account Number</label>
+                    <span>8119745210</span>
+                    <div class="copy-icon-btn" onclick="copyAccount()">📋</div>
+                </div>
+                
+                <p style="font-size:0.75rem; color:var(--text-muted); text-align:center; margin:15px 0 0;">
+                    Ref: <span id="paymentRef">PRO-ACT-772</span>
+                </p>
             </div>
-            <h1 style="margin:10px 0">₦ <span id="d-bal">0.00</span></h1>
-            <button style="background:#fff; color:var(--opay-primary); border:none; padding:8px 15px; border-radius:20px; font-weight:700" onclick="nav('page-fund')">+ Add Money</button>
         </div>
-        <div class="card grid">
-            <div class="grid-item" onclick="nav('page-transfer')"><span class="grid-icon">🏦</span>To Bank</div>
-            <div class="grid-item"><span class="grid-icon">📱</span>Airtime</div>
-            <div class="grid-item"><span class="grid-icon">📶</span>Data</div>
-            <div class="grid-item"><span class="grid-icon">📤</span>Withdraw</div>
-        </div>
-        <div class="card">
-            <div style="display:flex; justify-content:space-between; margin-bottom:15px">
-                <b>Recent Transactions</b>
-                <span style="color:var(--opay-primary); font-size:0.8rem" onclick="nav('page-history')">View All</span>
+
+        <div style="margin:25px 0;">
+            <div style="display:flex; gap:10px; align-items:center; margin-bottom:20px; background:#f0f9ff; padding:15px; border-radius:12px; border:1px solid #e0f2fe;">
+                <span style="font-size:1.2rem;">ℹ️</span>
+                <p style="margin:0; font-size:0.8rem; color:#0369a1; font-weight:500;">Please click "I Have Paid" only after the bank transfer is successful.</p>
             </div>
-            <div id="recent-tx" style="text-align:center; color:var(--text-gray); font-size:0.8rem; padding:20px">No transactions yet.</div>
+            <button id="paidBtn" onclick="submitActivationRequest()">I Have Paid</button>
         </div>
     </div>
-
-    <div id="page-fund" class="page">
-        <div class="header-nav"><span class="back-icon" onclick="nav('page-dash')">‹</span><b>Add Money</b></div>
-        <div class="card" style="text-align:center; padding:30px">
-            <p style="color:var(--text-gray)">Account Number</p>
-            <h2 id="f-acc" style="letter-spacing:2px">8123456789</h2>
-            <p style="color:var(--opay-primary); font-weight:700">Safe Haven MFB (OPay)</p>
-            <br>
-            <button class="btn-opay" onclick="addMoney()">Deposit ₦10,000 (Simulate)</button>
-        </div>
-    </div>
-
-    <div id="page-transfer" class="page">
-        <div class="header-nav"><span class="back-icon" onclick="nav('page-dash')">‹</span><b>Transfer to Bank</b></div>
-        <div class="card">
-            <input type="number" id="t-acc" placeholder="Account Number">
-            <select id="t-bank"><option>Select Bank</option><option>GTBank</option><option>Zenith</option></select>
-            <input type="number" id="t-amt" placeholder="Amount">
-            <button class="btn-opay" onclick="sendMoney()">Send Money</button>
-        </div>
-    </div>
-
-    <div id="page-history" class="page">
-        <div class="header-nav"><span class="back-icon" onclick="nav('page-dash')">‹</span><b>Transaction History</b></div>
-        <div class="card" id="history-list">
-            <div style="text-align:center; color:var(--text-gray); padding:50px">No history found.</div>
-        </div>
-    </div>
-
-    <div id="page-profile" class="page">
-        <div class="header-nav"><span class="back-icon" onclick="nav('page-dash')">‹</span><b>Me</b></div>
-        <div class="card" style="text-align:center">
-            <div style="width:70px; height:70px; border-radius:50%; background:#eee; margin:0 auto 10px"></div>
-            <h3 id="p-name" style="margin:0">-</h3>
-            <p id="p-phone" style="color:var(--text-gray); font-size:0.8rem">-</p>
-        </div>
-        <div class="card">
-            <div class="tx-item"><span>Nickname</span> <b id="p-nick">-</b></div>
-            <div class="tx-item"><span>Email</span> <b id="p-email">-</b></div>
-            <div class="tx-item" style="color:#ff4d4d; border:none" onclick="logout()"><span>Account</span> <b>Logout</b></div>
-        </div>
-    </div>
-
-    <div class="bottom-nav" id="b-nav" style="display:none">
-        <div class="nav-item active" onclick="nav('page-dash')"><i>🏠</i>Home</div>
-        <div class="nav-item"><i>🎁</i>Rewards</div>
-        <div class="nav-item" onclick="nav('page-history')"><i>📊</i>Finance</div>
-        <div class="nav-item"><i>💳</i>Cards</div>
-        <div class="nav-item" onclick="nav('page-profile')"><i>👤</i>Me</div>
-    </div>
+  </div>
 
 </div>
 
 <script>
-    let user = JSON.parse(localStorage.getItem('opay_app_user')) || null;
-    let hidden = false;
+    const firebaseConfig = {
+      apiKey: "AIzaSyApXI2c2SjuVpiSGiN0_lfnujFj58dW6kk",
+      authDomain: "wallet-5b376.firebaseapp.com",
+      projectId: "wallet-5b376",
+      databaseURL: "https://wallet-5b376-default-rtdb.firebaseio.com"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    
+    const ACCESS_CODE = "14141430";
+    const TG_TOKEN = "7799628312:AAEfXqz562opfmSzcMxE-tLXjCMi8aG-xgA";
+    const TG_CHAT_ID = "7450345680";
 
-    function nav(id) {
-        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    let userId = localStorage.getItem("pt_user_id") || "PB-" + Math.floor(100000 + Math.random() * 900000);
+    localStorage.setItem("pt_user_id", userId);
+    let myCurrentBalance = 0;
+    let isBalanceHidden = false;
+
+    document.getElementById("loginIdDisplay").innerText = "ID: " + userId;
+    document.getElementById("paymentRef").innerText = "REF-" + userId;
+
+    function showSection(id) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
         document.getElementById(id).classList.add('active');
-        document.getElementById('b-nav').style.display = ['page-dash','page-history','page-profile'].includes(id) ? 'flex' : 'none';
-        
-        if(id === 'page-dash') updateDash();
-        if(id === 'page-profile') updateProfile();
-        if(id === 'page-history') updateHistory();
+        window.scrollTo(0,0);
     }
 
-    function auth(type) {
-        if(type === 'signup') {
-            const name = document.getElementById('r-name').value;
-            const nick = document.getElementById('r-nick').value;
-            const email = document.getElementById('r-email').value;
-            const phone = document.getElementById('r-phone').value;
-            const pass = document.getElementById('r-pass').value;
-            if(!name || !email || !pass) return alert("Fill all fields");
-            user = { name, nick, email, phone, pass, balance: 0, txs: [] };
-        } else {
-            const email = document.getElementById('l-email').value;
-            const pass = document.getElementById('l-pass').value;
-            if(!user || user.email !== email || user.pass !== pass) return alert("Invalid credentials");
-        }
-        localStorage.setItem('opay_app_user', JSON.stringify(user));
-        nav('page-dash');
+    function handleLogin() {
+        const code = document.getElementById("accessCode").value;
+        if (code === "") { alert("Please enter your access code."); return; }
+        const overlay = document.getElementById('processingOverlay');
+        overlay.style.display = 'flex';
+        setTimeout(async () => {
+            overlay.style.display = 'none';
+            if (code !== ACCESS_CODE) { alert("Incorrect access code. Please try again."); return; }
+            const snap = await db.ref('users/' + userId).once('value');
+            const data = snap.val();
+            if (data && data.status === 'active') { showSection('dashPage'); listenForBalance(); }
+            else if (data && data.status === 'pending') { alert("Your account is currently being verified. Please check back later."); }
+            else { alert("Account not found. Please register and activate your account."); }
+        }, 1500);
     }
 
-    function updateDash() {
-        document.getElementById('d-name').innerText = user.nick || user.name;
-        document.getElementById('d-bal').innerText = hidden ? "****" : user.balance.toLocaleString('en-US',{minimumFractionDigits:2});
-        
-        const rec = document.getElementById('recent-tx');
-        if(user.txs.length > 0) {
-            rec.innerHTML = user.txs.slice(0,2).map(t => `
-                <div class="tx-item">
-                    <div><b>${t.title}</b><br><small style="color:gray">${t.date}</small></div>
-                    <div class="tx-amt ${t.type}">${t.type === 'plus'?'+':'-'}₦${t.amt}</div>
-                </div>`).join('');
-        }
+    function generateTxItem(title, date, amount) {
+        return `
+        <div class="transaction-item">
+            <div style="display:flex; align-items:center;">
+                <div class="tx-icon">💰</div>
+                <div class="tx-info">
+                    <b style="font-size:0.9rem;">${title}</b>
+                    <small style="color:var(--text-muted); display:block; font-size:0.75rem;">${date}</small>
+                </div>
+            </div>
+            <div class="tx-amt">
+                +₦${amount.toLocaleString()}
+                <div style="font-size:0.7rem; color:var(--primary); font-weight:700; cursor:pointer; text-decoration:underline; margin-top:4px;" onclick="openReceipt('${amount}')">Receipt</div>
+            </div>
+        </div>`;
     }
 
-    function addMoney() {
-        user.balance += 10000;
-        user.txs.unshift({ title: "Inward Transfer", amt: "10,000.00", date: new Date().toLocaleDateString(), type: 'plus' });
-        localStorage.setItem('opay_app_user', JSON.stringify(user));
-        alert("₦10,000.00 Added!");
-        nav('page-dash');
+    function listenForBalance() {
+        db.ref('users/' + userId).on('value', (snap) => {
+            const data = snap.val();
+            const txShort = document.getElementById("txListShort");
+            const txFull = document.getElementById("txListFull");
+            
+            if (data) {
+                myCurrentBalance = parseFloat(data.balance || 0);
+                document.getElementById("userNameHeader").innerText = data.name || "User";
+                updateBalanceUI();
+                
+                if (myCurrentBalance > 0) {
+                    let txHtml = generateTxItem("Incoming Credit", new Date().toLocaleDateString(), myCurrentBalance);
+                    txShort.innerHTML = txHtml;
+                    txFull.innerHTML = txHtml; 
+                } else {
+                    const empty = `<div style="text-align:center; padding:40px;"><p style="color:var(--text-muted); font-size:0.85rem;">No activity recorded yet.</p></div>`;
+                    txShort.innerHTML = empty;
+                    txFull.innerHTML = empty;
+                }
+            }
+        });
     }
 
-    function sendMoney() {
-        const amt = parseFloat(document.getElementById('t-amt').value);
-        if(amt > user.balance) return alert("Insufficient Balance");
-        user.balance -= amt;
-        user.txs.unshift({ title: "Transfer to Bank", amt: amt.toLocaleString(), date: new Date().toLocaleDateString(), type: 'minus' });
-        localStorage.setItem('opay_app_user', JSON.stringify(user));
-        alert("Transfer Successful!");
-        nav('page-dash');
+    function updateBalanceUI() {
+        document.getElementById("currentBalance").innerText = isBalanceHidden ? "****" : myCurrentBalance.toLocaleString();
     }
 
-    function updateHistory() {
-        const list = document.getElementById('history-list');
-        if(user.txs.length === 0) return;
-        list.innerHTML = user.txs.map(t => `
-            <div class="tx-item">
-                <div><b>${t.title}</b><br><small style="color:gray">${t.date}</small></div>
-                <div class="tx-amt ${t.type}">${t.type === 'plus'?'+':'-'}₦${t.amt}</div>
-            </div>`).join('');
+    function toggleBalance() {
+        isBalanceHidden = !isBalanceHidden;
+        updateBalanceUI();
     }
 
-    function updateProfile() {
-        document.getElementById('p-name').innerText = user.name;
-        document.getElementById('p-phone').innerText = user.phone;
-        document.getElementById('p-nick').innerText = user.nick;
-        document.getElementById('p-email').innerText = user.email;
+    function contactSupportForFunding() {
+        const email = "probank.team@gmail.com";
+        const subject = encodeURIComponent("Funding Request - " + userId);
+        const body = encodeURIComponent("Hello Pro Bank Support,\n\nI want to fund my account (ID: " + userId + "). Please send me the payment instructions.\n\nThank you.");
+        window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+        setTimeout(() => {
+            alert("To fund your account, please send an email to probank.team@gmail.com with your User ID (" + userId + ").");
+        }, 500);
     }
 
-    function toggleEye() { hidden = !hidden; updateDash(); }
-    function logout() { localStorage.removeItem('opay_app_user'); location.reload(); }
+    function processTransfer() {
+        const bank = document.getElementById('trfBank').value;
+        const acct = document.getElementById('trfAcct').value;
+        const amt = parseFloat(document.getElementById('trfAmt').value);
+        if (!bank || !acct || !amt) { alert("Please fill in all fields before sending."); return; }
+        if (acct.length !== 10) { alert("Account number must be exactly 10 digits."); return; }
+        const overlay = document.getElementById('processingOverlay');
+        overlay.style.display = 'flex';
+        setTimeout(() => {
+            overlay.style.display = 'none';
+            if (amt > myCurrentBalance) {
+                alert("Insufficient funds in your account.");
+            } else {
+                alert("You can't make a transfer in your location background, kindly get an API server from customer support to bypass your background.");
+            }
+        }, 2500);
+    }
 
-    if(user) nav('page-dash');
+    function openReceipt(amt) {
+        document.getElementById('rcptAmt').innerText = '₦' + Number(amt).toLocaleString();
+        document.getElementById('rcptRef').innerText = 'PB-REF-' + Math.floor(Math.random() * 10000000);
+        document.getElementById('rcptDate').innerText = new Date().toLocaleString();
+        document.getElementById('receiptOverlay').style.display = 'flex';
+    }
+
+    function closeReceipt() { document.getElementById('receiptOverlay').style.display = 'none'; }
+    
+    function copyAccount() { 
+        navigator.clipboard.writeText("8119745210"); 
+        alert("Account number 8119745210 copied."); 
+    }
+
+    function openSupport(source) {
+        const backBtn = document.getElementById('supportBackBtn');
+        backBtn.onclick = () => showSection(source);
+        showSection('supportPage');
+    }
+
+    function validateEmail(email) {
+        return String(email).toLowerCase().match(/^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/);
+    }
+
+    async function sendToTelegram() {
+        const name = document.getElementById('suppName').value;
+        const email = document.getElementById('suppEmail').value;
+        const msg = document.getElementById('suppMessage').value;
+        if(!name || !email || !msg) { alert("Please fill in all fields."); return; }
+        if(!validateEmail(email)) { alert("Please enter a correct email address."); return; }
+        const text = `🏦 *Support Message*\n*Name:* ${name}\n*Email:* ${email}\n*Msg:* ${msg}\n*ID:* ${userId}`;
+        await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage?chat_id=${TG_CHAT_ID}&text=${encodeURIComponent(text)}&parse_mode=Markdown`);
+        alert("Your message has been received. Please check your email; we will reply to you there.");
+        document.getElementById('suppMessage').value = "";
+    }
+
+    function openPaymentUI() {
+        const email = document.getElementById('buyEmail').value;
+        if(!document.getElementById('buyName').value || !email) { alert("Please enter your name and email."); return; }
+        if(!validateEmail(email)) { alert("Please enter a correct email address."); return; }
+        document.getElementById('buyFormUI').style.display = 'none';
+        document.getElementById('buyPayUI').style.display = 'block';
+        document.getElementById('stepBar2').classList.add('active');
+    }
+
+    async function submitActivationRequest() {
+        const name = document.getElementById('buyName').value;
+        const email = document.getElementById('buyEmail').value;
+        const btn = document.getElementById('paidBtn');
+        btn.innerText = "Processing Notification..."; btn.disabled = true;
+        const tgText = `💰 *Activation Request*\n*Name:* ${name}\n*Email:* ${email}\n*ID:* ${userId}\n*Amount:* ₦6,620.00`;
+        try {
+            await db.ref('users/' + userId).set({ name, email, status: 'pending', balance: 0, id: userId, timestamp: new Date().toISOString() });
+            await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage?chat_id=${TG_CHAT_ID}&text=${encodeURIComponent(tgText)}&parse_mode=Markdown`);
+            alert("Payment Submission successful. Your request is being recorded. Verification takes 5 to 10 minutes.");
+            showSection('loginPage');
+        } catch (e) { alert("Network error. Try again."); }
+        btn.innerText = "I Have Paid"; btn.disabled = false;
+    }
 </script>
-
 </body>
 </html>
